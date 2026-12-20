@@ -8,6 +8,19 @@ numpix = 145
 strip = Neopixel(numpix, 0, 22, "GRB")
 strip.brightness(200)
 
+def clear_strip():
+    for i in range(numpix):
+        strip[i] = (0, 0, 0)
+    strip.show()
+
+def _sleep_interruptible(seconds, stop_callback):
+    steps = max(1, int(seconds / 0.05))
+    for _ in range(steps):
+        if stop_callback():
+            return True
+        utime.sleep(0.05)
+    return stop_callback()
+
 # Function to fade towns by criteria
 def fade(type, town, start_town=None, end_town=None):
     # Don't fade the start and end towns
@@ -96,10 +109,10 @@ def dijkstras(towns, stop_callback):
         start_town.distance = 0
 
         # Fade in the start and end towns
-        utime.sleep(1)
+        _sleep_interruptible(1, stop_callback)
         fade("terminal", start_town)
         fade("terminal", end_town)
-        utime.sleep(1)
+        _sleep_interruptible(1, stop_callback)
 
         # Set the current town to the start town
         current_town = start_town
@@ -130,7 +143,7 @@ def dijkstras(towns, stop_callback):
             # If the current town is the end town, reset the towns
             # and break the loop
             if current_town == end_town:
-                utime.sleep(5)
+                _sleep_interruptible(5, stop_callback)
                 break
 
             # Get the neighbours of the current town and fade them in red
@@ -164,7 +177,7 @@ def dijkstras(towns, stop_callback):
                 if stop_callback():
                     return
                 fade("out", town, start_town, end_town)
-            utime.sleep(1)
+            _sleep_interruptible(1, stop_callback)
 
             # Find the town with the smallest distance that has not been visited 
             # and set it as the current town

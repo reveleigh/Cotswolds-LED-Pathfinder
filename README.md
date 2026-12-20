@@ -27,3 +27,13 @@ The project utilises a Raspberry Pi Pico W to run the core logic and control the
 ## Purpose
 
 This project is designed to be a captivating demonstration of Dijkstra's algorithm, bringing a classic computer science concept to life through an interactive and visually engaging display. It serves as both an educational tool and an artistic exploration of pathfinding and the beauty of the Cotswolds.
+
+---
+
+## Classroom Gateway Mode (Optional)
+
+I originally built this project to broadcast its own standalone Wi-Fi access point, and it still works that way out of the box. To control all of my classroom LED projects together from my Next.js LED-Matrix portal via a Raspberry Pi Zero 2 W gateway, I added optional station (`STA_IF`) + static IP support:
+
+1. Copy `secrets.example.py` to `secrets.py` (which is git-ignored).
+2. Set `WIFI_MODE = "STA"`, your gateway SSID/password, and a `STATIC_IP` on the gateway subnet.
+3. If `secrets.py` is missing (or `WIFI_MODE` is not `"STA"`), it falls back to the original standalone setup.

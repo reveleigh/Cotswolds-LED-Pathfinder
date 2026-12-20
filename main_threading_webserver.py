@@ -4,7 +4,7 @@ import gc
 import _thread
 import time
 from machine import Pin
-from dijkstras_threading_webserver import dijkstras
+from dijkstras_threading_webserver import dijkstras, clear_strip
 from cotswolds import towns
 
 def astar():
@@ -18,6 +18,7 @@ def astar():
 def off():
   #Turn off all LEDs
   print("Turning off all LEDs")
+  clear_strip()
 
 # Threading variables
 stop_threads = False  # Global flag to signal threads to stop
@@ -28,15 +29,28 @@ def stop_callback():
     return stop_threads
 
 
-# Wi-Fi credentials
-ssid = 'Wifi name' 
-password = 'password'
+try:
+  import secrets
+except ImportError:
+  secrets = None
+
+# Wi-Fi credentials (falls back to placeholder when secrets.py is absent)
+ssid = getattr(secrets, 'WIFI_SSID', 'Wifi name') if secrets else 'Wifi name'
+password = getattr(secrets, 'WIFI_PASS', 'password') if secrets else 'password'
 
 app = Microdot()
 
 # Connect to Wi-Fi with logging
 try:
   mm_wlan.connect_to_network(ssid, password)
+  if secrets and getattr(secrets, 'STATIC_IP', None):
+    mm_wlan.wlan.ifconfig((
+      secrets.STATIC_IP,
+      getattr(secrets, 'SUBNET_MASK', '255.255.255.0'),
+      getattr(secrets, 'GATEWAY_IP', '192.168.50.1'),
+      getattr(secrets, 'GATEWAY_IP', '192.168.50.1'),
+    ))
+    print("Static IP configured:", mm_wlan.wlan.ifconfig())
   print("Connected to Wi-Fi!")  # Log success
 except Exception as e:
   print(f"Error connecting to Wi-Fi: {e}")  # Log error
@@ -49,8 +63,9 @@ def index(request):
 def route_a(request):
   global stop_threads, threads
   stop_threads = True 
-  for t in threads: 
-    t.join()
+  if threads:
+    time.sleep(0.3)
+    threads.clear()
   stop_threads = False 
   threads.append(_thread.start_new_thread(dijkstras, (towns, stop_callback)))
   return "Dijkstra started", 200
@@ -59,8 +74,9 @@ def route_a(request):
 def route_b(request):
   global stop_threads, threads
   stop_threads = True
-  for t in threads:
-    t.join()
+  if threads:
+    time.sleep(0.3)
+    threads.clear()
   stop_threads = False
   threads.append(_thread.start_new_thread(astar, ()))
   return "A* Algorithm running", 200
@@ -69,8 +85,9 @@ def route_b(request):
 def route_c(request):
   global stop_threads, threads
   stop_threads = True
-  for t in threads:
-    t.join()
+  if threads:
+    time.sleep(0.3)
+    threads.clear()
   off()
   return "All LEDs off", 200
 
